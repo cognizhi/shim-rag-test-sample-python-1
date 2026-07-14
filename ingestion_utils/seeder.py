@@ -57,30 +57,34 @@ def seed_documents(client: IngestionClient) -> list[dict[str, Any]]:
 
 def submit_batch_jobs(
     client: IngestionClient,
-    doc_ids: list[str] | None = None,
+    documents: list[dict[str, Any]] | None = None,
     requested_by: str = "python-seeder",
 ) -> list[dict[str, Any]]:
     """
-    Submit IngestionJobs for the specified Document IDs (defaults to all
-    baseline IDs in DOCUMENTS).
+    Submit IngestionJobs for the specified Documents (defaults to all baseline
+    entries in DOCUMENTS).
+
+    Takes full document records rather than bare IDs so that progress output can
+    name the document being submitted.
 
     Returns a list of submitted IngestionJob records.
     """
-    if doc_ids is None:
-        doc_ids = [d["id"] for d in DOCUMENTS]
+    if documents is None:
+        documents = list(DOCUMENTS)
 
     submitted = []
-    print(f"Submitting batch IngestionJobs for {len(doc_ids)} document(s)...")
-    for doc_id in doc_ids:
+    print(f"Submitting batch IngestionJobs for {len(documents)} document(s)...")
+    for doc in documents:
+        doc_id = doc["id"]
         try:
             job = client.submit_ingestion_job(doc_id, requested_by=requested_by)
             submitted.append(job)
             print(
                 f"  [OK] IngestionJob: {job.get('id', '?')} "
-                f"→ document {doc_id} "
+                f"→ {doc.get('title', doc_id)} "
                 f"(processingStatus={job.get('processingStatus', '?')})"
             )
         except Exception as exc:
             print(f"  [WARN] Could not submit job for {doc_id}: {exc}", file=sys.stderr)
-    print(f"  Submitted {len(submitted)} / {len(doc_ids)} IngestionJobs.")
+    print(f"  Submitted {len(submitted)} / {len(documents)} IngestionJobs.")
     return submitted

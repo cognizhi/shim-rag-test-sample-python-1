@@ -76,8 +76,8 @@ class TestSubmitBatchJobs:
         assert len(result) == len(DOCUMENTS)
         assert all(j.get("processingStatus") == "PENDING" for j in result)
 
-    def test_submits_jobs_for_specified_ids_only(self):
-        """submit_batch_jobs with explicit doc_ids submits for those IDs only."""
+    def test_submits_jobs_for_specified_documents_only(self):
+        """submit_batch_jobs with explicit documents submits for those only."""
         mock_client = MagicMock()
         mock_client.submit_ingestion_job.side_effect = lambda doc_id, **kw: {
             "id": f"job-for-{doc_id}",
@@ -85,7 +85,13 @@ class TestSubmitBatchJobs:
             "processingStatus": "PENDING",
         }
 
-        result = submit_batch_jobs(mock_client, doc_ids=["doc-1001", "doc-1002"])
+        result = submit_batch_jobs(
+            mock_client,
+            documents=[
+                {"id": "doc-1001", "title": "Canonical Doc"},
+                {"id": "doc-1002", "title": "Second Doc"},
+            ],
+        )
 
         assert mock_client.submit_ingestion_job.call_count == 2
         assert len(result) == 2
