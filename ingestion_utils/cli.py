@@ -4,6 +4,7 @@ cli.py — Command-line interface for ingestion_utils.
 Commands:
   seed_documents          seed DocumentSources + Documents into java-1
   submit_batch_jobs       submit IngestionJobs for all seeded Documents
+  poll_jobs               poll IngestionJobs for a Document until they finish
   export_jobs             export IngestionJobs for a Document to JSON or CSV
   export_reports          export a Report record from java-2 to JSON or CSV
   run_integration_scenario  run the full baseline integration workflow
@@ -11,6 +12,7 @@ Commands:
 Usage examples:
   python -m ingestion_utils.cli seed_documents
   python -m ingestion_utils.cli submit_batch_jobs
+  python -m ingestion_utils.cli poll_jobs --document-id doc-1001 --interval 2
   python -m ingestion_utils.cli export_jobs --document-id doc-1001 --format csv
   python -m ingestion_utils.cli export_reports --report-id rpt-3001
   python -m ingestion_utils.cli run_integration_scenario
@@ -24,6 +26,8 @@ import sys
 from .client import DEFAULT_JAVA1_URL, DEFAULT_JAVA2_URL, IngestionClient, ReportingClient
 from .exporter import export_jobs as _export_jobs
 from .exporter import export_reports as _export_reports
+from .poller import poll_jobs as _poll_jobs
+from .poller import summarize_results
 from .seeder import seed_document_sources, seed_documents, submit_batch_jobs
 from .scenario import run_integration_scenario
 
@@ -72,6 +76,19 @@ def _build_parser() -> argparse.ArgumentParser:
         "--requested-by",
         default="python-seeder",
         help="Value for requestedBy field (default: python-seeder)",
+    )
+
+    # ------------------------------------------------------------------ #
+    # poll_jobs                                                             #
+    # ------------------------------------------------------------------ #
+    poll_p = sub.add_parser(
+        "poll_jobs",
+        help="Poll IngestionJobs for a Document until they reach a terminal state",
+    )
+    poll_p.add_argument("--document-id", required=True, metavar="ID")
+    poll_p.add_argument(
+        "--interval", type=float, default=2.0, metavar="SECONDS",
+        help="Seconds to wait between status checks (default: 2.0)",
     )
 
     # ------------------------------------------------------------------ #
@@ -136,6 +153,15 @@ def main(argv: list[str] | None = None) -> int:
 
     elif args.command == "submit_batch_jobs":
         submit_batch_jobs(ingestion_client, requested_by=args.requested_by)
+
+    elif args.command == "poll_jobs":
+        results = _poll_jobs(
+            ingestion_client,
+            doc_id=args.document_id,
+            interval=args.interval,
+        )
+        summary = summarize_results(results)
+        print(f"Final job states: {summary}")
 
     elif args.command == "export_jobs":
         _export_jobs(
