@@ -65,11 +65,11 @@ def _build_parser() -> argparse.ArgumentParser:
     # submit_batch_jobs                                                     #
     # ------------------------------------------------------------------ #
     batch_p = sub.add_parser(
-        "submit_batch_jobs",
+        "submit_jobs",
         help="Submit IngestionJobs for all baseline Documents",
     )
     batch_p.add_argument(
-        "--requested-by",
+        "--requester",
         default="python-seeder",
         help="Value for requestedBy field (default: python-seeder)",
     )
@@ -134,8 +134,8 @@ def main(argv: list[str] | None = None) -> int:
         seed_document_sources(ingestion_client)
         seed_documents(ingestion_client)
 
-    elif args.command == "submit_batch_jobs":
-        submit_batch_jobs(ingestion_client, requested_by=args.requested_by)
+    elif args.command == "submit_jobs":
+        submit_batch_jobs(ingestion_client, requested_by=args.requester)
 
     elif args.command == "export_jobs":
         _export_jobs(
