@@ -55,7 +55,7 @@ def seed_documents(client: IngestionClient) -> list[dict[str, Any]]:
     return created
 
 
-def submit_batch_jobs(
+def submit_jobs_batch(
     client: IngestionClient,
     doc_ids: list[str] | None = None,
     requested_by: str = "python-seeder",
