@@ -1,0 +1,12 @@
+name: Setup Toolchain
+description: Composite action that provisions the shared toolchain.
+inputs:
+  python-version:
+    description: Python version
+    required: false
+    default: "3.12"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo "Setting up python ${{ inputs.python-version }}"
